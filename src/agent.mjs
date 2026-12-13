@@ -95,7 +95,8 @@ export async function onchainFacts(mint) {
     mintAuthority: info.mintAuthority ?? null,
     freezeAuthority: info.freezeAuthority ?? null,
     topHolders: holders,
-    top10SharePct: holders.slice(0, 10).reduce((a, h) => a + (h.sharePct ?? 0), 0),
+    // null (not 0) when the lookup returned nothing: 0% would falsely claim dispersion.
+    top10SharePct: holders.length ? holders.slice(0, 10).reduce((a, h) => a + (h.sharePct ?? 0), 0) : null,
   };
 }
 
@@ -113,9 +114,9 @@ export function riskScore(market, chain) {
     if (ratio < 0.01) { score += 15; reasons.push("+15 24h volume under 1% of market cap (exit liquidity risk)"); }
     else if (ratio > 1) { score += 10; reasons.push("+10 24h volume exceeds market cap (wash-trading / churn risk)"); }
   }
-  if (chain.top10SharePct > 80) { score += 25; reasons.push(`+25 top 10 holders control ${chain.top10SharePct.toFixed(1)}% of supply`); }
-  else if (chain.top10SharePct > 50) { score += 15; reasons.push(`+15 top 10 holders control ${chain.top10SharePct.toFixed(1)}% of supply`); }
-  else if (chain.top10SharePct > 30) { score += 5; reasons.push(`+5 top 10 holders control ${chain.top10SharePct.toFixed(1)}% of supply`); }
+  if (chain.top10SharePct != null && chain.top10SharePct > 80) { score += 25; reasons.push(`+25 top 10 holders control ${chain.top10SharePct.toFixed(1)}% of supply`); }
+  else if (chain.top10SharePct != null && chain.top10SharePct > 50) { score += 15; reasons.push(`+15 top 10 holders control ${chain.top10SharePct.toFixed(1)}% of supply`); }
+  else if (chain.top10SharePct != null && chain.top10SharePct > 30) { score += 5; reasons.push(`+5 top 10 holders control ${chain.top10SharePct.toFixed(1)}% of supply`); }
   if (chain.mintAuthority) { score += 10; reasons.push("+10 mint authority still active (supply can inflate)"); }
   if (chain.freezeAuthority) { score += 10; reasons.push("+10 freeze authority still active (accounts can be frozen)"); }
   return { score: Math.min(100, score), reasons };
@@ -143,7 +144,11 @@ export async function researchToken(mint) {
 }
 
 export function briefMarkdown(r) {
-  const usd = (n) => (n == null ? "n/a" : "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 }));
+  const usd = (n) => {
+    if (n == null) return "n/a";
+    if (n !== 0 && Math.abs(n) < 0.01) return "$" + n.toPrecision(3);
+    return "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  };
   const lines = [
     `# TailScope brief — ${r.market.symbol ?? "unknown token"} (${r.mint})`,
     ``,
@@ -156,7 +161,7 @@ export function briefMarkdown(r) {
     `## On-chain (Solana RPC)`,
     `- Supply: ${r.chain.supply.toLocaleString("en-US")}  Decimals: ${r.chain.decimals}`,
     `- Mint authority: ${r.chain.mintAuthority ?? "revoked/none"}  Freeze authority: ${r.chain.freezeAuthority ?? "revoked/none"}`,
-    `- Top 10 holders: ${r.chain.top10SharePct.toFixed(1)}% of supply`,
+    `- Top 10 holders: ${r.chain.top10SharePct == null ? "unverified" : r.chain.top10SharePct.toFixed(1) + "% of supply"}`,
     ``,
     `## Why this score`,
     ...r.risk.reasons.map((x) => `- ${x}`),
