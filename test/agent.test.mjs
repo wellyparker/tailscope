@@ -32,3 +32,22 @@ test("brief contains verdict, sources and unverified section", () => {
   assert.match(md, /Data by CoinGecko API/);
   assert.match(md, /Could not verify/);
 });
+
+test("unverified holder concentration is null, not 0%, and adds no points", () => {
+  const r = riskScore(
+    { listed: true, marketCapUsd: 5e9, volume24hUsd: 2e8 },
+    { top10SharePct: null, mintAuthority: null, freezeAuthority: null }
+  );
+  assert.equal(r.score, 0);
+  const md = briefMarkdown({
+    mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    market: { symbol: "BONK", listed: true, priceUsd: 0.00000189, marketCapUsd: 1.66e8, volume24hUsd: 1e7 },
+    chain: { supply: 8.8e13, decimals: 5, mintAuthority: null, freezeAuthority: null, top10SharePct: null },
+    risk: { score: 0, reasons: [] },
+    verdict: "LOWER RISK",
+    unverified: ["Largest-accounts lookup returned nothing — holder concentration unverified."],
+  });
+  assert.match(md, /Top 10 holders: unverified/);
+  assert.match(md, /Price: \$0\.00000189/);
+  assert.doesNotMatch(md, /Price: \$0\s/);
+});
