@@ -1,0 +1,1 @@
+{"description":"TailScope — long-tail Solana token due-diligence agent powered by CoinGecko API + Solana RPC","engines":{"node":">=20"},"name":"tailscope","private":true,"scripts":{"research":"node src/cli.mjs","start":"node src/server.mjs","test":"node --test"},"type":"module","version":"1.0.0"}
