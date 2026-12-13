@@ -47,7 +47,13 @@ Solana on-chain data is read directly via JSON-RPC (mainnet-beta, with public fa
 
 ## Screenshots
 
-<!-- TODO before submit: add 2-4 screenshots of the web UI brief here -->
+![TailScope home](docs/screenshots/01-home.png)
+
+![USDC brief — LOWER RISK 0/100](docs/screenshots/02-usdc-brief.png)
+
+![BONK brief](docs/screenshots/03-bonk-brief.png)
+
+![Risk score close-up](docs/screenshots/04-risk-score.png)
 
 ## Honest limits
 
