@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TailScope — Solana long-tail token due-diligence agent</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b1020;color:#e8ecf8;margin:0;padding:24px;max-width:820px;margin-inline:auto}
+h1{font-size:28px} .sub{color:#9fb0d8} input{width:100%;padding:12px;border-radius:10px;border:1px solid #334;background:#121a33;color:#fff;font-size:15px;box-sizing:border-box}
+button{margin-top:10px;padding:12px 20px;border:0;border-radius:10px;background:#4ade80;color:#06240f;font-weight:700;cursor:pointer}
+.card{background:#121a33;border:1px solid #26325c;border-radius:14px;padding:18px;margin-top:18px}
+.verdict{font-size:22px;font-weight:800}.HIGH{color:#f87171}.MEDIUM{color:#fbbf24}.LOWER{color:#4ade80}
+small{color:#9fb0d8} li{margin:4px 0} .err{color:#f87171}
+</style></head><body>
+<h1>🔭 TailScope</h1>
+<p class="sub">Paste any Solana token mint. The agent pulls live market data from CoinGecko and on-chain facts from Solana RPC, then writes a due-diligence brief with an explained risk score — including what it could <em>not</em> verify.</p>
+<input id="mint" placeholder="Solana mint address, e.g. EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" value="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">
+<button id="go">Research token</button>
+<div id="out"></div>
+<p><small>Market data: Data by CoinGecko API. On-chain data: Solana JSON-RPC. Risk score is TailScope's own computation, not a CoinGecko field. Not financial advice.</small></p>
+<script>
+const $=id=>document.getElementById(id), usd=n=>n==null?"n/a":"$"+Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+$("go").onclick=async()=>{
+  $("out").innerHTML='<div class="card">Researching…</div>';
+  try{
+    const r=await (await fetch("/api/research?mint="+encodeURIComponent($("mint").value.trim()))).json();
+    if(r.error) throw new Error(r.error);
+    const cls=r.verdict.split(" ")[0];
+    $("out").innerHTML=`<div class="card">
+      <div class="verdict ${cls}">${r.verdict} — ${r.risk.score}/100</div>
+      <p><b>${r.market.symbol??"Unknown token"}</b> ${r.market.name??""}<br><small>${r.mint}</small></p>
+      <p>Price ${usd(r.market.priceUsd)} · Market cap ${usd(r.market.marketCapUsd)} · 24h volume ${usd(r.market.volume24hUsd)} · CoinGecko listed: ${r.market.listed?"yes":"no"}</p>
+      <p>Supply ${r.chain.supply.toLocaleString()} · Top 10 holders ${r.chain.top10SharePct.toFixed(1)}%<br>
+      Mint authority: ${r.chain.mintAuthority??"revoked/none"} · Freeze authority: ${r.chain.freezeAuthority??"revoked/none"}</p>
+      <b>Why this score</b><ul>${r.risk.reasons.map(x=>`<li>${x}</li>`).join("")||"<li>No risk flags triggered.</li>"}</ul>
+      <b>Could not verify</b><ul>${r.unverified.map(x=>`<li>${x}</li>`).join("")}</ul>
+    </div>`;
+  }catch(e){ $("out").innerHTML=`<div class="card err">${e.message}</div>`; }
+};
+</script></body></html>
